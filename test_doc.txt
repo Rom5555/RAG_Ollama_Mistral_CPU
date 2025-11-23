@@ -1,0 +1,3 @@
+This is a test file for the RAG system.
+It contains some information about the project.
+The project is a RAG chatbot running on CPU with Docker.

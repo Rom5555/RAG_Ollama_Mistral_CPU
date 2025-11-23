@@ -1,0 +1,52 @@
+services:
+  # --- OLLAMA (AUTOMATISÉ) ---
+  ollama:
+    image: ollama/ollama:latest
+    container_name: rag_ollama
+    volumes:
+      - ollama_storage:/root/.ollama
+      - ./ollama_entrypoint.sh:/entrypoint.sh # On injecte le script
+    entrypoint: ["/bin/bash", "/entrypoint.sh"] # On exécute le script au démarrage
+    ports:
+      - "11434:11434"
+    networks:
+      - rag_net
+
+  # --- BACKEND API ---
+  backend:
+    build: ./backend
+    container_name: rag_backend
+    depends_on:
+      - ollama
+    environment:
+      - OLLAMA_BASE_URL=http://ollama:11434
+      # ICI : On force l'utilisation de Mistral via les variables
+      - MODEL_NAME=mistral
+      - EMBED_MODEL=nomic-embed-text
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend/storage:/app/storage
+      - ./backend/data:/app/data
+    networks:
+      - rag_net
+
+  # --- FRONTEND UI ---
+  frontend:
+    build: ./frontend
+    container_name: rag_frontend
+    depends_on:
+      - backend
+    environment:
+      - API_URL=http://backend:8000
+    ports:
+      - "8501:8501"
+    networks:
+      - rag_net
+
+volumes:
+  ollama_storage:
+
+networks:
+  rag_net:
+    driver: bridge
